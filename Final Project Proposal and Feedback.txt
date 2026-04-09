@@ -1,0 +1,20 @@
+Summarize your topic Discuss the research questions you would like to answer Give a general idea of data, models or approaches you plan to take List questions that you would like us to answer (if there is something specific you would like guidance about)
+
+Back in late 2021/early 2022, I completed a few different projects focused on categorical classification of images with computer vision. For example, I did projects for food identification, animal identification, and handwriting synthesis. For this project, I thought it would be interesting to revisit one or more of those projects and compare the technologies and capabilities we have available to us now versus four years ago. Since the AIML field has exploded, I am certain there will be significant differences from when I did these projects the first time. In addition to the technologies available for the computation and code itself, I also did not have access to basically any of the now nearly omnipresent LLM and assistant-style technologies, and I am curious how their usage might improve my experience when working on the project (minus having it write the code for me). Rather, in the project planning phase, organization, debugging, code cleanup, etc., I want to see how much my user experience has improved the pain points I hit the first time. I feel that a project with this focus would perfectly exemplify the topics we have covered throughout the course. My research focus given this topic would be the impact of computer vision technologies on categorical classification machine learning problems and the evolution of said technologies given the explosion of AI research over the last few years. I would be excited to research and complete this project, but I wanted to check with you all to see if this is what is expected for our class project!
+
+
+TEACHER FEEDBACK:
+
+Topic Suitability:
+How well the proposed topic fits with the goals of the assignment & clarity of research questions
+"Overall topic and research question are suitable for the assignment."
+
+Complexity of project:
+Whether the project has sufficient depth and complexity for the assignment
+"Overall scope as stated is too broad."
+
+Overall comments/answers to student questions:
+The projects you listed would each be acceptable project ideas (you cannot reuse your own work from elsewhere, however). Your stated research goal of determining "the impact of computer vision technologies on categorical classification machine learning problems" sounds like a meta review, which would not be what we are looking for for this course. What you can do, potentially, is to use your findings and apply to a specific problem.
+
+
+Based on the feedback, I think I will focus on a specific application of image classification with computer visions. I want to do something similar to the sample project and train models to identify different species of animal when given an image of them. To lean into the comparison of technology over time, I think I could use old models and compare them to new ones on metrics like accuracy, speed, and other measures of performance.

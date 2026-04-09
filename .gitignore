@@ -1,0 +1,23 @@
+# Data & models (large files)
+data/
+models/
+*.zip
+*.tar.gz
+*.json
+!src/**
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# macOS
+.DS_Store
+
+# Results (regeneratable, but you may want to keep some)
+# results/
+
+# Editor
+.vscode/
+*.swp

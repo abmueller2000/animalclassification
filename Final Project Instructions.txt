@@ -1,0 +1,58 @@
+Students are required to complete a class project. The choice of topic can be very broad as long as it pertains to ML and the course material. Topics are not limited to the applications we have seen in class. The final project deliverable will be a paper to demonstrate your understanding of the class topics and objectives. To ensure that you are on the right track, you can submit a one-to-two-page proposal (optional) of your project before the project is due. Students will have an (optional) opportunity to present their research to the class in our Final Project Showcase after peer grading is complete. Sessions will be scheduled towards the end of the semester depending on student availability and interest. 
+
+ 
+
+Your final project is expected to be individual work by default and should be original. You are not allowed to reuse any report that you have previously submitted in this course or in any other course. Plagiarism is strictly prohibited. You are encouraged to use the course materials, including the lectures and labs, to develop your ideas, but the final project should be your own work.
+
+ 
+
+Final Project Instructions:
+
+The project is an individual effort (not a group project)
+Topic:
+Complete a machine learning project by building ML models to answer research question(s) of your choice
+The project should have a similar format to the case studies we encounter in class: Define a research question, gather data, train (or fine-tune) ML model(s), evaluate the models, and tie the results back to the research question(s)
+Example topic areas: Micromobility / Housing / Climate / Image / Health / Shared Economy / Shared Vehicle / Urban Planning / etc.
+Topics are not limited to ML methods or application areas we have covered in class. For example, advanced DL or LLM topics might be OK, but need to be focused on the application of ML to the research question
+Literature review papers are not in scope for the current iteration of the course
+Overall Structure:
+The paper structure should be similar to the outline below:
+Introduction and research background
+Research and methods
+Materials and data sources
+Results
+Discussion or conclusion
+Use figures, tables, or plots to support your research
+3,000 - 5,000 words. A minimum of 3,000 words is required. It is acceptable to slightly exceed the 5,000 word limit, provided it is not excessive; try to be concise
+Projects are generally > 10 pages without title/cover page, but this could vary with different formatting styles
+Cite any use of AI and how it was used in an appendix, if applicable
+Your paper must be complete, coherent, and easy to read. Please make sure to proofread your paper thoroughly prior to submission.
+Citations and Formatting:
+Cite at least 30 sources, at least 15 of which must be scholarly
+In-line citations should be included for all referenced materials, ex: (Jiao, 2022)
+Use a consistent formatting style for the references (such as APA, IEEE, ACL, etc.)
+If you are unsure what style you would like to use, we suggest using Times New Roman 12pt font and 1.5 spacing (or use the APA style)
+Code: Please submit code used for the project. Course staff will not run or grade the code; it is requested for documentation purposes only. Please include code for analysis, generating plots/visualizations, data exploration, ML models (any code used to train/fine-tune/or create them). You do not need to include data, model parameter/weight/checkpoint files or other files generated during training (ex: .h5, .pth, .safetensors, .ckpt, etc.)
+ 
+
+Evaluation: 
+
+Research papers will be graded according to the following criteria: Suitability of the Writing, Creativity of the Writing, Overall Coherence and Clarity of the Writing, and Overall Coherence and Clarity of the References (full rubric appears below). Note that he overall success of your approach or performance of your models is not a factor in the project grade. 
+
+ 
+
+Peer Grading:
+
+The final project will be scored using peer grading, where each rubric criteria will receive the median of the first 3 peer-grades given.  Students are responsible for peer-grading 4 final projects. Completion of the peer-review process will be worth 15% of the final project grade. Credit for peer grading will be given as a percentage of expected projects graded. LFs will review random samples of the peer-grading as well as any concerns raised by students, and peer-grading credit will be significantly deducted if projects are graded carelessly.  If there are problems with grading, please contact the LFs.
+
+ 
+
+Academic Integrity Reminder for Peer Grading: The purpose of peer review is to provide constructive feedback and ensure that each submission meets the requirements of the assignment. All students are expected to treat the ideas contained in peer projects as confidential scholarly work. You must not share, reuse, or build upon any ideas from your peers without their explicit permission. Using these ideas without consent may violate UT’s Student Conduct & Academic Integrity Policy.Links to an external site.
+
+ 
+
+Please note that the final project report you submit will be checked for plagiarism. All suspected academic integrity violations will be referred to the Office of the Dean of Students.
+
+ 
+
+Using AI in the Final Project: While you can use AI to develop your ideas, please be aware that the contents created by AI may not always be correct. If you do choose to use AI, be sure to disclose it you paper in an appendix and explain how you have used it. Examples of acceptable use of AI includes things like brainstorming, spelling/grammar/tone checking (such as Grammarly), help with bugs in code, etc. Examples of unacceptable use of AI includes things like asking AI to write a passage in your paper, giving it data and asking for conclusions, asking it to write your code for you, etc. Use your best judgement to decide how or if you will use AI in your project. Peers will share any suspicions of AI-generated content with the course staff during the peer review process. If there are any concerns, course staff will reach out to the student directly.
