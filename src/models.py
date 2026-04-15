@@ -1,9 +1,10 @@
 """
 Model definitions for the three architectures.
 All use ImageNet pretrained weights with the classification head replaced.
+Uses torchvision (PyTorch CDN) instead of timm (HuggingFace CDN).
 """
-import timm
 import torch.nn as nn
+import torchvision.models as tv_models
 from config import NUM_CLASSES
 
 
@@ -15,13 +16,16 @@ def get_model(model_key: str) -> nn.Module:
         model_key: One of 'resnet50', 'efficientnetv2_s', 'vit_b_16'
     """
     if model_key == "resnet50":
-        model = timm.create_model("resnet50", pretrained=True, num_classes=NUM_CLASSES)
+        model = tv_models.resnet50(weights="IMAGENET1K_V1")
+        model.fc = nn.Linear(model.fc.in_features, NUM_CLASSES)
 
     elif model_key == "efficientnetv2_s":
-        model = timm.create_model("tf_efficientnetv2_s", pretrained=True, num_classes=NUM_CLASSES)
+        model = tv_models.efficientnet_v2_s(weights="IMAGENET1K_V1")
+        model.classifier[1] = nn.Linear(model.classifier[1].in_features, NUM_CLASSES)
 
     elif model_key == "vit_b_16":
-        model = timm.create_model("vit_base_patch16_224", pretrained=True, num_classes=NUM_CLASSES)
+        model = tv_models.vit_b_16(weights="IMAGENET1K_V1")
+        model.heads.head = nn.Linear(model.heads.head.in_features, NUM_CLASSES)
 
     else:
         raise ValueError(f"Unknown model: {model_key}")

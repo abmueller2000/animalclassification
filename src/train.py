@@ -107,7 +107,7 @@ def measure_inference_time(model, loader, device, n_batches=10):
     return per_image_ms
 
 
-def train_model(model_key: str):
+def train_model(model_key: str, resume: bool = True):
     """Full training loop for one model."""
     print(f"\n{'='*60}")
     print(f"Training: {model_key}")
@@ -120,6 +120,13 @@ def train_model(model_key: str):
     model = get_model(model_key)
     info = get_model_info(model)
     print(f"Parameters: {info['total_params_M']}M")
+
+    # Resume from checkpoint if available
+    checkpoint_path = MODELS_DIR / f"{model_key}_best.pth"
+    if resume and checkpoint_path.exists():
+        model.load_state_dict(torch.load(checkpoint_path, weights_only=True, map_location="cpu"))
+        print(f"Resumed from checkpoint: {checkpoint_path.name}")
+
     model = model.to(DEVICE)
     print(f"Device: {DEVICE}")
 
@@ -212,9 +219,15 @@ if __name__ == "__main__":
         model_key = sys.argv[1]
         train_model(model_key)
     else:
-        # Train all three
+        # Train all three (skip if results already exist)
         all_results = {}
         for model_key in ["resnet50", "efficientnetv2_s", "vit_b_16"]:
+            results_file = METRICS_DIR / f"{model_key}_results.json"
+            if results_file.exists():
+                print(f"\n>>> Skipping {model_key} (results already exist)")
+                with open(results_file) as f:
+                    all_results[model_key] = json.load(f)
+                continue
             _, results = train_model(model_key)
             all_results[model_key] = results
 

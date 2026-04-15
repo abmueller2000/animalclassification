@@ -71,8 +71,7 @@ def plot_confusion_matrices(results: dict):
         ax.set_xlabel("Predicted")
         ax.set_ylabel("True")
 
-    plt.colorbar(im, ax=axes, shrink=0.8, label="Recall")
-    plt.tight_layout()
+    plt.colorbar(im, ax=axes, shrink=0.6, pad=0.02, label="Recall")
     plt.savefig(RESULTS_DIR / "confusion_matrices.png", dpi=150, bbox_inches='tight')
     plt.close()
     print("Saved: confusion_matrices.png")

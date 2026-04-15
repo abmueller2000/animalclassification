@@ -93,11 +93,11 @@ def get_dataloaders() -> Tuple[DataLoader, DataLoader, list]:
 
     train_loader = DataLoader(
         train_dataset, batch_size=BATCH_SIZE, shuffle=True,
-        num_workers=NUM_WORKERS, pin_memory=True,
+        num_workers=NUM_WORKERS, pin_memory=False,
     )
     val_loader = DataLoader(
         val_dataset, batch_size=BATCH_SIZE, shuffle=False,
-        num_workers=NUM_WORKERS, pin_memory=True,
+        num_workers=NUM_WORKERS, pin_memory=False,
     )
 
     print(f"Dataset: {len(full_dataset)} images, {NUM_CLASSES} classes")

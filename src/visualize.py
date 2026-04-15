@@ -1,5 +1,7 @@
 """
-GradCAM visualizations comparing all three models on the same images.
+Explainability visualizations comparing all three models on the same images.
+- GradCAM for ResNet-50 and EfficientNetV2-S (CNN-native)
+- Attention Rollout for ViT-B/16 (transformer-native)
 Generates side-by-side heatmaps for the paper.
 """
 import json
@@ -8,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 import matplotlib.pyplot as plt
 from PIL import Image
 from torchvision import transforms
@@ -19,17 +22,126 @@ from config import DEVICE, MODELS_DIR, GRADCAM_DIR, METRICS_DIR, IMAGE_SIZE, DAT
 from models import get_model
 
 
+# ---------------------------------------------------------------------------
+# Attention Rollout for ViT
+# ---------------------------------------------------------------------------
+
+class AttentionRollout:
+    """
+    Computes Attention Rollout (Abnar & Zuidema, 2020) for torchvision ViT.
+    Recursively multiplies attention maps across layers, treating residual
+    connections as identity matrices added to attention weights.
+    """
+
+    def __init__(self, model, head_fusion="mean", discard_ratio=0.1):
+        self.model = model
+        self.head_fusion = head_fusion
+        self.discard_ratio = discard_ratio
+        self.attentions = []
+        self._hooks = []
+        self._register_hooks()
+
+    def _register_hooks(self):
+        """Hook into each encoder block's self_attention to capture attention weights.
+        Torchvision ViT calls self_attention with need_weights=False by default,
+        so we monkey-patch each block's forward to enable it."""
+        for block in self.model.encoder.layers:
+            # Patch the encoder block to pass need_weights=True
+            original_forward = block.forward
+
+            def make_patched_forward(blk, orig_fwd):
+                def patched_forward(input):
+                    torch._assert(input.dim() == 3, f"Expected (batch, seq, hidden), got {input.shape}")
+                    x = blk.ln_1(input)
+                    x, attn_weights = blk.self_attention(x, x, x, need_weights=True, average_attn_weights=False)
+                    x = blk.dropout(x)
+                    x = x + input
+
+                    y = blk.ln_2(x)
+                    y = blk.mlp(y)
+                    return x + y
+                return patched_forward
+
+            block.forward = make_patched_forward(block, original_forward)
+
+            hook = block.self_attention.register_forward_hook(self._save_attention)
+            self._hooks.append(hook)
+
+    def _save_attention(self, module, input, output):
+        """Forward hook — capture attention weights from MultiheadAttention.
+        With average_attn_weights=False: shape (batch, num_heads, seq_len, seq_len)."""
+        attn_weights = output[1]
+        if attn_weights is not None:
+            self.attentions.append(attn_weights.detach().cpu())
+
+    def rollout(self, input_tensor):
+        """Run forward pass and compute attention rollout map."""
+        self.attentions = []
+        with torch.no_grad():
+            output = self.model(input_tensor)
+
+        # Stack all layers: (num_layers, batch, heads, tokens, tokens)
+        result = None
+        for attention in self.attentions:
+            # Fuse heads
+            if self.head_fusion == "mean":
+                attn = attention.mean(dim=1)  # (batch, tokens, tokens)
+            elif self.head_fusion == "max":
+                attn = attention.max(dim=1)[0]
+            elif self.head_fusion == "min":
+                attn = attention.min(dim=1)[0]
+
+            # Discard low-attention values (noise reduction)
+            flat = attn.view(attn.size(0), -1)
+            threshold = flat.quantile(self.discard_ratio, dim=-1, keepdim=True)
+            flat[flat < threshold] = 0
+
+            # Add identity matrix for residual connection
+            I = torch.eye(attn.size(-1)).unsqueeze(0).expand_as(attn)
+            attn = (attn + I) / 2
+
+            # Re-normalize rows
+            attn = attn / attn.sum(dim=-1, keepdim=True)
+
+            # Multiply through layers
+            if result is None:
+                result = attn
+            else:
+                result = torch.bmm(attn, result)
+
+        # Extract CLS token's attention to all patches (skip CLS->CLS)
+        mask = result[0, 0, 1:]  # (num_patches,)
+
+        # Reshape to spatial grid
+        grid_size = int(mask.shape[0] ** 0.5)  # 14 for ViT-B/16 @ 224px
+        mask = mask.reshape(grid_size, grid_size).numpy()
+
+        # Normalize to [0, 1]
+        mask = (mask - mask.min()) / (mask.max() - mask.min() + 1e-8)
+
+        return mask, output
+
+    def cleanup(self):
+        for hook in self._hooks:
+            hook.remove()
+
+
+# ---------------------------------------------------------------------------
+# GradCAM helpers for CNNs
+# ---------------------------------------------------------------------------
+
+
 def get_target_layer(model, model_key):
     """Get the appropriate target layer for GradCAM depending on architecture."""
     if model_key == "resnet50":
         # Last conv block
         return [model.layer4[-1]]
     elif model_key == "efficientnetv2_s":
-        # Last conv block in EfficientNetV2
-        return [model.conv_head]
+        # Last conv block in EfficientNetV2 (torchvision)
+        return [model.features[-1]]
     elif model_key == "vit_b_16":
-        # Last transformer block's LayerNorm
-        return [model.blocks[-1].norm1]
+        # Last transformer block's LayerNorm (torchvision)
+        return [model.encoder.layers[-1].ln_1]
     else:
         raise ValueError(f"Unknown model: {model_key}")
 
@@ -60,22 +172,35 @@ def load_image(img_path: str):
 
 
 def generate_comparison(image_paths: list, true_labels: list, class_names: list):
-    """Generate side-by-side GradCAM for all 3 models on the same images."""
-    model_keys = ["resnet50", "efficientnetv2_s", "vit_b_16"]
-    model_display_names = ["ResNet-50", "EfficientNetV2-S", "ViT-B/16"]
+    """Generate side-by-side heatmaps for all 3 models on the same images.
+    Uses GradCAM for CNNs (ResNet, EfficientNet) and Attention Rollout for ViT."""
+    cnn_keys = ["resnet50", "efficientnetv2_s"]
+    vit_key = "vit_b_16"
+    model_keys = cnn_keys + [vit_key]
+    model_display_names = {
+        "resnet50": "ResNet-50\n(GradCAM)",
+        "efficientnetv2_s": "EfficientNetV2-S\n(GradCAM)",
+        "vit_b_16": "ViT-B/16\n(Attn Rollout)",
+    }
 
     # Load all three models
     models = {}
     cam_objects = {}
+    attn_rollout = None
+
     for key in model_keys:
         model = get_model(key)
         model.load_state_dict(
             torch.load(MODELS_DIR / f"{key}_best.pth", weights_only=True, map_location="cpu")
         )
         model.eval()
-        target_layer = get_target_layer(model, key)
         models[key] = model
-        cam_objects[key] = GradCAM(model=model, target_layers=target_layer)
+
+        if key in cnn_keys:
+            target_layer = get_target_layer(model, key)
+            cam_objects[key] = GradCAM(model=model, target_layers=target_layer)
+        else:
+            attn_rollout = AttentionRollout(model, head_fusion="mean", discard_ratio=0.1)
 
     GRADCAM_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -83,7 +208,7 @@ def generate_comparison(image_paths: list, true_labels: list, class_names: list)
         input_tensor, rgb_img = load_image(img_path)
         true_class = class_names[true_label]
 
-        # Create figure: original + 3 GradCAM heatmaps
+        # Create figure: original + 3 heatmaps
         fig, axes = plt.subplots(1, 4, figsize=(20, 5))
 
         # Original image
@@ -91,13 +216,24 @@ def generate_comparison(image_paths: list, true_labels: list, class_names: list)
         axes[0].set_title(f"Original\n({true_class})", fontsize=12, fontweight='bold')
         axes[0].axis('off')
 
-        for col, (key, display_name) in enumerate(zip(model_keys, model_display_names)):
-            cam = cam_objects[key]
-            targets = [ClassifierOutputTarget(true_label)]
+        for col, key in enumerate(model_keys):
+            display_name = model_display_names[key]
 
-            grayscale_cam = cam(input_tensor=input_tensor, targets=targets)
-            grayscale_cam = grayscale_cam[0, :]
-            cam_image = show_cam_on_image(rgb_img, grayscale_cam, use_rgb=True)
+            if key in cnn_keys:
+                # GradCAM for CNNs
+                cam = cam_objects[key]
+                targets = [ClassifierOutputTarget(true_label)]
+                grayscale_cam = cam(input_tensor=input_tensor, targets=targets)
+                heatmap = grayscale_cam[0, :]
+            else:
+                # Attention Rollout for ViT
+                rollout_mask, _ = attn_rollout.rollout(input_tensor)
+                # Resize from 14x14 to 224x224
+                heatmap = np.array(Image.fromarray(rollout_mask).resize(
+                    (IMAGE_SIZE, IMAGE_SIZE), Image.BICUBIC
+                ))
+
+            cam_image = show_cam_on_image(rgb_img, heatmap, use_rgb=True)
 
             # Get model's prediction
             with torch.no_grad():
@@ -121,9 +257,11 @@ def generate_comparison(image_paths: list, true_labels: list, class_names: list)
         plt.close()
         print(f"  Saved: {save_name}")
 
-    # Clean up CAM objects
+    # Clean up
     for cam in cam_objects.values():
         del cam
+    if attn_rollout:
+        attn_rollout.cleanup()
 
 
 def select_demo_images(class_names: list, n_per_group: int = 2):
